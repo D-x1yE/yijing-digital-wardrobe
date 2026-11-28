@@ -20,6 +20,7 @@
 /demo/*preset_validation.json
 /demo/*starting.txt
 *.log
+*.err
 __pycache__/
 *.py[cod]
 *.so
@@ -40,6 +41,8 @@ dist/
 *token*.json
 *credentials*.json
 /demo/tryon_provider.json
+/demo/local_env.json
+/demo/local_env.cmd
 # Large model files and separately licensed assets
 *.safetensors
 *.ckpt

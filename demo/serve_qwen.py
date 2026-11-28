@@ -2,7 +2,8 @@
 import json,threading
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from llama_cpp import Llama
-MODEL='/mnt/d/AvatarPipeline/weights/qwen/Qwen3.5-4B-Q4_K_M.gguf'
+from env_config import local_path
+MODEL=local_path('weights','wsl')+'/qwen/Qwen3.5-4B-Q4_K_M.gguf'
 model=Llama(model_path=MODEL,n_ctx=4096,n_threads=6,n_threads_batch=6,n_gpu_layers=0,chat_format='chatml',verbose=False)
 LOCK=threading.Lock()
 class Handler(BaseHTTPRequestHandler):

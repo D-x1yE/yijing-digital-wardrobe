@@ -6,6 +6,7 @@ import numpy as np
 from PIL import Image,ImageOps
 from plyfile import PlyData
 from wardrobe_backend import handle_get, handle_post
+from env_config import CONFIG,python_path
 import avatar_backend
 ROOT=Path(__file__).resolve().parent
 STORE=ROOT/'studio_results';STORE.mkdir(exist_ok=True)
@@ -34,7 +35,7 @@ def run(out,m):
                 shutil.copy2(refs/'00.png',out/'reference.png')
                 def linux_path(path):
                     path=Path(path).resolve().as_posix();return '/mnt/'+path[0].lower()+path[2:]
-                command=['wsl','-d','Ubuntu-22.04','--','/opt/lhm-venv/bin/python','-u',linux_path(ROOT/'run_lhm_verify.py'),linux_path(refs),linux_path(out)]
+                command=['wsl','-d',CONFIG['wsl_distro'],'--',python_path('lhm'),'-u',linux_path(ROOT/'run_lhm_verify.py'),linux_path(refs),linux_path(out)]
                 if m.get('motion'):command.append(m['motion'])
                 p=subprocess.run(command,stdout=f,stderr=subprocess.STDOUT,cwd=ROOT.parent)
             else:

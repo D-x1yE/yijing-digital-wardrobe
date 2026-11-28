@@ -1,6 +1,7 @@
 from pathlib import Path
-import requests,concurrent.futures,hashlib,time
-ROOT=Path('D:/AvatarPipeline/weights')
+import sys,requests,concurrent.futures,hashlib,time
+from env_config import local_path
+ROOT=Path(local_path('weights','wsl' if sys.platform.startswith('linux') else 'windows'))
 ITEMS=[('fashn-ai/fashn-vton-1.5','model.safetensors','fashn/model.safetensors',1943668048,'d6cd38286885bc29fa487ea9383f80ffeb95862e7747c630d42c5d3c05bdd35a'),('fashn-ai/DWPose','yolox_l.onnx','fashn/dwpose/yolox_l.onnx',216746733,'7860ae79de6c89a3c1eb72ae9a2756c0ccfbe04b7791bb5880afabd97855a411'),('fashn-ai/DWPose','dw-ll_ucoco_384.onnx','fashn/dwpose/dw-ll_ucoco_384.onnx',134399116,'724f4ff2439ed61afb86fb8a1951ec39c6220682803b4a8bd4f598cd913b1843'),('unsloth/Qwen3.5-4B-GGUF','Qwen3.5-4B-Q4_K_M.gguf','qwen/Qwen3.5-4B-Q4_K_M.gguf',2740937888,'00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4'),('unsloth/Qwen3.5-4B-GGUF','mmproj-F16.gguf','qwen/mmproj-F16.gguf',672423616,'cd88edcf8d031894960bb0c9c5b9b7e1fea6ebee02b9f7ce925a00d12891f864')]
 for repo,name,rel,total,sha in ITEMS:
  p=ROOT/rel;p.parent.mkdir(parents=True,exist_ok=True)

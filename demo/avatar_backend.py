@@ -2,6 +2,7 @@
 from pathlib import Path
 import json,threading,time,uuid,subprocess,sys,shutil,re,urllib.request
 from wardrobe_backend import _save_image,_write
+from env_config import CONFIG,python_path,local_path
 ROOT=Path(__file__).resolve().parent
 STORE=ROOT/'avatar_sessions';STORE.mkdir(exist_ok=True)
 MUTEX=threading.RLock()
@@ -17,7 +18,9 @@ def capabilities():
  try:
   with urllib.request.urlopen('http://127.0.0.1:8791/health',timeout=.3) as r:qwen_ready=r.status==200
  except Exception:qwen_ready=False
- return {'qwen_ready':qwen_ready,'fashn_weights_ready':(Path('D:/AvatarPipeline/weights/fashn/model.safetensors').exists()),'qwen_weights_ready':Path('D:/AvatarPipeline/weights/qwen/Qwen3.5-4B-Q4_K_M.gguf').exists()}
+ weights=Path(local_path('weights'));catvton=Path(local_path('catvton_home'));hf=Path(local_path('hf_cache'))
+ catvton_ready=(catvton/'Models/EasyAnimateV4-XL-2-InP').is_dir() and (hf/'hub/models--zhengchong--CatV2TON').is_dir()
+ return {'qwen_ready':qwen_ready,'fashn_weights_ready':(weights/'fashn/model.safetensors').exists(),'qwen_weights_ready':(weights/'qwen/Qwen3.5-4B-Q4_K_M.gguf').exists(),'catvton_ready':catvton_ready}
 
 def launch(studio,s,kind,source,motion=None):
  with studio.lock:
@@ -33,7 +36,9 @@ def worker(studio,sid,job,kind,source,motion):
   if kind=='tryon':
    with MUTEX:s=load(sid);candidate=s['candidate']
    edited=directory/'candidates'/candidate['id']/'edited';edited.mkdir(parents=True,exist_ok=True)
-   command=['wsl','-d','Ubuntu-22.04','--','/opt/fashn-venv/bin/python','-u',linux(ROOT/'run_fashn.py'),linux(directory/source),linux(directory/candidate['garment']),linux(edited),candidate['category'],str(candidate['seed']),candidate['photo_type']]
+   provider=candidate.get('provider','fashn')
+   python,script=(python_path('catvton'),ROOT/'run_catvton.py') if provider=='catvton' else (python_path('fashn'),ROOT/'run_fashn.py')
+   command=['wsl','-d',CONFIG['wsl_distro'],'--',python,'-u',linux(script),linux(directory/source),linux(directory/candidate['garment']),linux(edited),candidate['category'],str(candidate['seed']),candidate['photo_type']]
    with (out/'run.log').open('w',encoding='utf8') as log:subprocess.run(command,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=1800)
    expected=[edited/f'{i:02d}.png' for i in range(len(s['versions'][s['current']]['images']))]
    if not all(p.exists() for p in expected):raise RuntimeError('试衣未输出完整视图')
@@ -107,15 +112,21 @@ def handle_post(h,studio):
    elif action=='approve':
     c=s.get('candidate')
     if not c or c['status']!='review':raise ValueError('没有待确认的试衣结果')
-    if not all(p.get('review',{}).get(k) is True for k in ['identity','garment','views']):raise ValueError('请逐项检查身份、衣服细节和视角一致性')
     if s['current']!=c['base']:raise ValueError('当前版本已改变，请切回候选对应版本再确认')
-    c['review']=p['review'];launch(studio,s,'rebuild',f"candidates/{c['id']}/edited")
+    c['review']=p.get('review',{});launch(studio,s,'rebuild',f"candidates/{c['id']}/edited")
    elif action=='reject':
     if not s.get('candidate') or s['candidate']['status']!='review':raise ValueError('没有待确认结果')
     s['candidate']['status']='rejected';s['stage']='候选已拒绝，原版本保留';persist(s)
    else:execute(studio,s,action,p)
   if action=='chat':
    instruction=qwen(str(p.get('text',''))[:2000],{**s,'_has_garment':bool(p.get('garment'))})
+   if instruction.get('action')=='compare':
+    nums=[]
+    for token in re.findall(r'V(\d+)',str(p.get('text','')).upper()):
+     if token not in nums:nums.append(token)
+    pair=['V'+nums[0],'V'+nums[1]] if len(nums)>=2 else (['V0','V'+nums[0]] if nums and nums[0]!='0' else None)
+    instruction['compare_pair']=pair
+    if pair:instruction['version']=pair[1]
    with MUTEX:
     s=load(s['id']);
     if instruction['action']=='tryon':submit_tryon(studio,s,{**p,'category':instruction.get('category',p.get('category','tops'))})
@@ -129,12 +140,21 @@ def handle_post(h,studio):
 
 def submit_tryon(studio,s,p):
  if not s['current']:raise ValueError('请先完成 V0')
- if not capabilities()['fashn_weights_ready']:raise ValueError('FASHN权重尚未下载完成')
+ caps=capabilities();provider=p.get('provider') or 'fashn'
+ if provider not in {'fashn','catvton'}:raise ValueError('未知的二维试衣模型')
+ if provider=='fashn' and not caps['fashn_weights_ready']:raise ValueError('FASHN权重尚未下载完成')
+ if provider=='catvton' and not caps['catvton_ready']:raise ValueError('CatV2TON 模型或运行环境未就绪')
  category=p.get('category','tops');photo_type=p.get('photo_type','flat-lay')
- if category not in {'tops','bottoms','one-pieces'} or photo_type not in {'flat-lay','model'}:raise ValueError('衣物类别或图片类型无效')
+ if photo_type not in {'flat-lay','model'}:raise ValueError('图片类型无效')
+ if provider=='catvton':
+  category={'tops':'upper','bottoms':'lower','one-pieces':'overall'}.get(category,category)
+  if category not in {'upper','lower','overall','inner','outer'}:raise ValueError('CatV2TON 不支持该服装类别')
+ else:
+  category={'upper':'tops','lower':'bottoms','overall':'one-pieces'}.get(category,category)
+  if category not in {'tops','bottoms','one-pieces'}:raise ValueError('FASHN 不支持该服装类别')
  cid=uuid.uuid4().hex;directory=STORE/s['id'];_save_image(p['garment'],directory/'candidates'/cid/'garment.png')
  if s.get('candidate'):s.setdefault('candidate_history',[]).append(s['candidate'])
- s['candidate']={'id':cid,'base':s['current'],'garment':f'candidates/{cid}/garment.png','category':category,'photo_type':photo_type,'seed':int(p.get('seed',42)),'status':'generating'};launch(studio,s,'tryon',s['versions'][s['current']]['source'])
+ s['candidate']={'id':cid,'base':s['current'],'garment':f'candidates/{cid}/garment.png','category':category,'photo_type':photo_type,'seed':int(p.get('seed',42)),'provider':provider,'status':'generating'};launch(studio,s,'tryon',s['versions'][s['current']]['source'])
 
 def execute(studio,s,action,p):
  if action=='none':return
@@ -157,6 +177,10 @@ def execute(studio,s,action,p):
   if motion not in s['versions'][version]['animations']:
    launch(studio,s,'animate',s['versions'][version]['source'],motion);s['task']['version']=version
   s['display']={'mode':'animation','version':version,'motion':motion}
- elif action in {'view','compare'}:s['display']={'mode':action,'version':version,'view':p.get('view','front') if p.get('view') in {'front','side','back'} else 'front'}
+ elif action in {'view','compare'}:
+  display={'mode':action,'version':version,'view':p.get('view','front') if p.get('view') in {'front','side','back'} else 'front'}
+  pair=p.get('compare_pair')
+  if action=='compare' and isinstance(pair,list) and len(pair)==2:display['compare']={'a':str(pair[0]),'b':str(pair[1])}
+  s['display']=display
  else:raise ValueError('未知操作')
  persist(s)

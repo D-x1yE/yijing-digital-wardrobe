@@ -1,5 +1,6 @@
 from pathlib import Path
 import subprocess,sys,time,webbrowser,urllib.request
+from env_config import CONFIG,python_path
 ROOT=Path(__file__).resolve().parent
 FLAGS=getattr(subprocess,'CREATE_NO_WINDOW',0)
 def ready(url):
@@ -19,5 +20,5 @@ if not ready('http://127.0.0.1:8791/health'):
   lock.write_text(str(time.time()))
   p=(ROOT/'serve_qwen.py').resolve().as_posix();linux='/mnt/'+p[0].lower()+p[2:]
   with (ROOT/'qwen_service.log').open('ab') as log:
-   subprocess.Popen(['wsl','-d','Ubuntu-22.04','--','/opt/fashn-venv/bin/python','-u',linux],cwd=ROOT,stdout=log,stderr=log,creationflags=FLAGS)
+   subprocess.Popen(['wsl','-d',CONFIG['wsl_distro'],'--',python_path('fashn'),'-u',linux],cwd=ROOT,stdout=log,stderr=log,creationflags=FLAGS)
 webbrowser.open('http://127.0.0.1:8770/avatar.html')
