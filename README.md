@@ -18,6 +18,7 @@
 - `demo/run_fashn.py`、`run_catvton.py`：两套二维试衣执行器，均在 WSL 内运行。
 - `demo/run_lhm_verify.py`、`lhm_animation.py`：三维重建与动作。
 - `demo/serve_qwen.py`：本机 CPU 对话服务。
+- `demo/download_avatar_models.py`、`download_catvton_models.py`：分别下载三维链路与 CatV2TON 所需权重。
 - `demo/env_config.py`：读取本机路径配置；`local_env.json`、`local_env.cmd` 为各机器私有文件，不进 Git。
 - `vendor/LHM-plusplus-main`：当前使用的上游源码快照（不含权重与人体资产）。
 - `docs/SETUP.md`：组员部署步骤及现有机器路径约定。
@@ -49,7 +50,7 @@
 
 ## 仓库范围
 
-本仓库保存项目源码、网页依赖、开发说明与下载脚本。模型权重、虚拟环境、人体先验、上传照片、对话记录、历史生成结果、课程论文和汇报文件不进 Git；本地原文件保留。CatV2TON 为仓库外的独立副本，其调参改动记录在 `docs/CATV2TON_CHANGES.md`，源码本身不并入本仓库。
+本仓库保存项目源码、网页依赖、开发说明与下载脚本。模型权重、虚拟环境、人体先验、上传照片、对话记录、历史生成结果、课程论文和汇报文件不进 Git；本地原文件保留。权重由 `demo/download_avatar_models.py`（FASHN、DWPose、Qwen）与 `demo/download_catvton_models.py`（CatV2TON）拉取，不随仓库分发。CatV2TON 为仓库外的独立副本，其调参改动记录在 `docs/CATV2TON_CHANGES.md`，源码本身不并入本仓库。
 
 质量检查目前为人工确认，尚未接入自动视觉质检。两套试衣模型结果不同：FASHN 较快、显存占用低；CatV2TON 使用 512-64K 权重与本机调参（关闭 VAE tiling、掩码池化核 9），衣物边缘更锐但推理更慢。衣物背面、身份和服装细节可能失真，V1 是重新重建而非仅替换 V0 材质。动作以视频呈现，网页中的自由旋转预览为静态人物。
 
