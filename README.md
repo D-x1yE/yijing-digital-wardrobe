@@ -21,6 +21,7 @@
 - `demo/download_avatar_models.py`、`download_catvton_models.py`：分别下载三维链路与 CatV2TON 所需权重。
 - `demo/env_config.py`：读取本机路径配置；`local_env.json`、`local_env.cmd` 为各机器私有文件，不进 Git。
 - `vendor/LHM-plusplus-main`：当前使用的上游源码快照（不含权重与人体资产）。
+- `vendor/CatV2TON-modules`：CatV2TON 调参版模块文件快照（不含 vendored 依赖与权重）。
 - `docs/SETUP.md`：组员部署步骤及现有机器路径约定。
 - `docs/CATV2TON_CHANGES.md`：CatV2TON 调参版本相对官方的改动记录。
 

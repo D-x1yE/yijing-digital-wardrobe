@@ -65,6 +65,7 @@ dist/
 *.pptx
 /vendor/*
 !/vendor/LHM-plusplus-main/
+!/vendor/CatV2TON-modules/
 /vendor/LHM-plusplus-main/pretrained_models/
 /vendor/LHM-plusplus-main/motion_video/
 /vendor/LHM-plusplus-main/outputs/

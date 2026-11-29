@@ -14,6 +14,9 @@
 
 副本保留了上游 `.git`，因此下面的改动都能直接 diff 出来。
 
+改动后的完整文件随本仓库提供一份快照，位于 [`vendor/CatV2TON-modules/`](../vendor/CatV2TON-modules/README.md)，
+可直接覆盖到官方副本的同名路径，无需手工重做调参。
+
 ## 副本的 Git 状态
 
 工作区共有 467 项未提交变更，构成如下：
